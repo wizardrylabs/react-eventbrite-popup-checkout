@@ -43,7 +43,7 @@
     "jsdom": "^26",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "vitest": "^4"
+    "vitest": "^4.1.12"
   },
   "packageManager": "yarn@4.19.0"
 }
