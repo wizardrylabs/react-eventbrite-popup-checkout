@@ -29,7 +29,6 @@
   "scripts": {
     "test": "vitest run --environment jsdom"
   },
-  "private": false,
   "peerDependencies": {
     "react": ">= 16.8.0",
     "react-dom": ">= 16.8.0"
@@ -42,5 +41,5 @@
     "react-dom": "^18.2.0",
     "vitest": "^3"
   },
-  "dependencies": {}
+  "packageManager": "yarn@4.19.0"
 }
