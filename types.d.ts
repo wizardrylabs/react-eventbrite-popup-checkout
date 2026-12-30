@@ -3,10 +3,14 @@ declare module "react-eventbrite-popup-checkout" {
     id: string;
   };
 
+  export interface EventbriteOrder {
+    orderId: string;
+  }
+
   export interface EventbriteConfig {
     eventId: string;
     modal?: boolean;
-    onOrderComplete?: () => any;
+    onOrderComplete?: (order: EventbriteOrder) => any;
     iFrameHeight?: number;
     iFrameAutoAdapt?: number;
     promoCode?: string;
