@@ -1,6 +1,6 @@
 {
   "name": "react-eventbrite-popup-checkout",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "description": "A React component for the Eventbrite checkout widgets",
   "main": "index.js",
   "types": "types.d.ts",
