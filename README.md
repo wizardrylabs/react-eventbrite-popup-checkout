@@ -84,6 +84,15 @@ const App = () => {
 ### Auto Apply Promo Code
 You can pass `promoCode` to the `useEventbrite` hook to automatically apply a promo code during checkout.
 
+### Order ID
+Eventbrite passes the order's ID to `onOrderComplete`:
+
+```jsx
+onOrderComplete: ({ orderId }) => console.log(`Order ${orderId} was completed`),
+```
+
+TypeScript users can import the argument's type as `EventbriteOrder`.
+
 ### Changing Options
 - `eventId`, `promoCode` and `modal` can change at any time, and the checkout updates to match. An embedded checkout reloads when they change, so avoid changing them while someone is checking out. An open modal isn't interrupted; the change applies once it closes.
 - `onOrderComplete` can change at any time without reloading the checkout.
