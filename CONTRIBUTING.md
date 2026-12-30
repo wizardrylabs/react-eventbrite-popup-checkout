@@ -16,8 +16,19 @@ Pull requests are the best way to propose changes to the codebase (we use [Githu
 1. Fork the repo and create your branch from `master`.
 2. If you've added code that should be tested, add tests.
 3. If you've changed APIs, update the documentation.
-4. Ensure the Webpack build passes.
+4. Ensure the tests pass with `yarn test`.
 5. Issue that pull request!
+
+## Development setup
+You'll need the Node version in `.nvmrc`. Yarn 4 is managed by [Corepack](https://github.com/nodejs/corepack), which comes with Node 24 and earlier. On Node 25 or later, install it first with `npm install -g corepack`.
+
+```
+$ corepack enable
+$ yarn install
+$ yarn test
+```
+
+Pull requests are tested on Node 22 and 24, with React 18 and 19.
 
 ## Any contributions you make will be under the MIT Software License
 In short, when you submit code changes, your submissions are understood to be under the same [MIT License](http://choosealicense.com/licenses/mit/) that covers the project. Feel free to contact the maintainers if that's a concern.
