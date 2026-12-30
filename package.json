@@ -1,11 +1,15 @@
 {
   "name": "react-eventbrite-popup-checkout",
-  "version": "3.0.1",
+  "version": "4.0.0",
   "description": "A React component for the Eventbrite checkout widgets",
   "main": "index.js",
   "types": "types.d.ts",
+  "files": [
+    "index.js",
+    "types.d.ts"
+  ],
   "engines": {
-    "node": ">= 18"
+    "node": ">= 22"
   },
   "keywords": [
     "eventbrite",
@@ -26,14 +30,20 @@
     "Benjamin Bai (https://github.com/benyebai)"
   ],
   "license": "MIT",
-  "private": false,
+  "scripts": {
+    "test": "vitest run --environment jsdom"
+  },
   "peerDependencies": {
     "react": ">= 16.8.0",
     "react-dom": ">= 16.8.0"
   },
   "devDependencies": {
+    "@testing-library/dom": "^10",
+    "@testing-library/react": "^16",
+    "jsdom": "^26",
     "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "react-dom": "^18.2.0",
+    "vitest": "^3"
   },
-  "dependencies": {}
+  "packageManager": "yarn@4.19.0"
 }
