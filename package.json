@@ -1,6 +1,6 @@
 {
   "name": "react-eventbrite-popup-checkout",
-  "version": "3.0.1",
+  "version": "4.0.0",
   "description": "A React component for the Eventbrite checkout widgets",
   "main": "index.js",
   "types": "types.d.ts",
@@ -9,7 +9,7 @@
     "types.d.ts"
   ],
   "engines": {
-    "node": ">= 18"
+    "node": ">= 22"
   },
   "keywords": [
     "eventbrite",
