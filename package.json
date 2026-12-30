@@ -26,14 +26,21 @@
     "Benjamin Bai (https://github.com/benyebai)"
   ],
   "license": "MIT",
+  "scripts": {
+    "test": "vitest run --environment jsdom"
+  },
   "private": false,
   "peerDependencies": {
     "react": ">= 16.8.0",
     "react-dom": ">= 16.8.0"
   },
   "devDependencies": {
+    "@testing-library/dom": "^10",
+    "@testing-library/react": "^16",
+    "jsdom": "^26",
     "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "react-dom": "^18.2.0",
+    "vitest": "^3"
   },
   "dependencies": {}
 }

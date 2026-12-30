@@ -3,6 +3,14 @@ import React from 'react';
 const TAG_ID = `EB_SCRIPT_${Date.now()}`;
 const SCRIPT_URL = 'https://www.eventbrite.com/static/widgets/eb_widgets.js';
 
+let widgetCount = 0;
+
+const createWidgetId = () => {
+  widgetCount += 1;
+
+  return `EB_${Date.now()}_${widgetCount}`;
+};
+
 const useEventbrite = ({
   eventId,
   modal,
@@ -11,11 +19,12 @@ const useEventbrite = ({
   iFrameAutoAdapt,
   promoCode,
 }) => {
-  const id = `EB_${Date.now()}`;
+  // Eventbrite keeps matching on the ID it was first given, so it can't change between renders.
+  const [id] = React.useState(createWidgetId);
   const [isLoaded, setLoaded] = React.useState(false);
   const onLoad = React.useCallback(() => setLoaded(true), [setLoaded]);
   const onErr = React.useCallback(e => {
-    console.error(`Failed to load Eventbrite script from ${scriptUrl}`);
+    console.error(`Failed to load Eventbrite script from ${SCRIPT_URL}`);
     console.error(e);
 
     setLoaded(false);
