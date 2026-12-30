@@ -4,6 +4,10 @@
   "description": "A React component for the Eventbrite checkout widgets",
   "main": "index.js",
   "types": "types.d.ts",
+  "files": [
+    "index.js",
+    "types.d.ts"
+  ],
   "engines": {
     "node": ">= 18"
   },
