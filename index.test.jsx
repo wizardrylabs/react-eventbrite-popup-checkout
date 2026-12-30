@@ -6,11 +6,40 @@ import useEventbrite from './index.js';
 let opened;
 let listeners;
 
-// Like Eventbrite's script, this listens on the document and matches clicks by the original ID.
-const createWidget = vi.fn(({ eventId, modalTriggerElementId }) => {
+let widgets;
+
+const checkoutUrl = ({ eventId, promoCode }) => (promoCode ? `${eventId}:${promoCode}` : eventId);
+
+const createIframe = config => {
+  const iframe = document.createElement('iframe');
+  iframe.title = checkoutUrl(config);
+
+  return iframe;
+};
+
+// Mimics the parts of Eventbrite's script that matter here: it listens on the document forever,
+// matches clicks by the original ID, and resets its state for an event when a widget is created.
+const createWidget = vi.fn(config => {
+  const { eventId, modal, modalTriggerElementId, iframeContainerId } = config;
+  widgets[eventId] = { config };
+
+  if (!modal) {
+    const container = document.getElementById(iframeContainerId);
+    const link = document.createElement('a');
+    link.setAttribute('data-automation', `checkout-widget-link-${eventId}`);
+    container.append(createIframe(config));
+    container.after(link);
+    return;
+  }
+
   const onClick = e => {
     if (e.target.closest(`[id="${modalTriggerElementId}"]`)) {
-      opened.push(eventId);
+      const iframe = createIframe(config);
+      iframe.id = `eventbrite-widget-modal-${eventId}`;
+      widgets[eventId].originalOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      document.body.append(iframe);
+      opened.push(checkoutUrl(config));
     }
   };
 
@@ -18,8 +47,17 @@ const createWidget = vi.fn(({ eventId, modalTriggerElementId }) => {
   listeners.push(onClick);
 });
 
-const Checkout = ({ eventId, modal = true }) => {
-  const checkout = useEventbrite({ eventId, modal });
+const closeModal = eventId => {
+  const { config, originalOverflow } = widgets[eventId];
+  document.body.style.overflow = originalOverflow;
+  document.getElementById(`eventbrite-widget-modal-${eventId}`).remove();
+  config.onWidgetModalClose?.();
+};
+
+const iframesIn = element => [...element.querySelectorAll('iframe')].map(iframe => iframe.title);
+
+const Checkout = ({ eventId, modal = true, ...options }) => {
+  const checkout = useEventbrite({ eventId, modal, ...options });
 
   if (!checkout) {
     return null;
@@ -44,6 +82,7 @@ const loadScript = () => {
 beforeEach(() => {
   opened = [];
   listeners = [];
+  widgets = {};
   // Freeze the clock so that IDs can't be unique by luck of timing.
   vi.useFakeTimers({ toFake: ['Date'] });
 });
@@ -51,6 +90,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   listeners.forEach(listener => document.removeEventListener('click', listener));
+  document.body.innerHTML = '';
+  document.body.removeAttribute('style');
   delete window.EBWidgets;
   createWidget.mockClear();
   vi.useRealTimers();
@@ -103,4 +144,94 @@ test('logs a helpful message when the Eventbrite script fails to load', () => {
     'Failed to load Eventbrite script from https://www.eventbrite.com/static/widgets/eb_widgets.js',
   );
   expect(screen.queryByRole('button')).toBeNull();
+});
+
+test('modal opens the new event and promo code after they change', () => {
+  window.EBWidgets = { createWidget };
+  const { rerender } = render(<Checkout eventId="1" />);
+
+  rerender(<Checkout eventId="2" />);
+  fireEvent.click(screen.getByRole('button'));
+  closeModal('2');
+  rerender(<Checkout eventId="2" promoCode="SAVE" />);
+  fireEvent.click(screen.getByRole('button'));
+
+  expect(opened).toEqual(['2', '2:SAVE']);
+});
+
+test('changing back to an earlier event opens it once', () => {
+  window.EBWidgets = { createWidget };
+  const { rerender } = render(<Checkout eventId="1" />);
+
+  rerender(<Checkout eventId="2" />);
+  rerender(<Checkout eventId="1" />);
+  fireEvent.click(screen.getByRole('button'));
+
+  expect(opened).toEqual(['1']);
+});
+
+test('a change while the modal is open waits until it closes', () => {
+  window.EBWidgets = { createWidget };
+  document.body.style.overflow = 'scroll';
+  const { rerender } = render(<Checkout eventId="1" />);
+  fireEvent.click(screen.getByRole('button'));
+
+  rerender(<Checkout eventId="1" promoCode="SAVE" />);
+  expect(createWidget).toHaveBeenCalledTimes(1);
+
+  closeModal('1');
+  expect(document.body.style.overflow).toBe('scroll');
+  expect(createWidget).toHaveBeenCalledTimes(2);
+
+  fireEvent.click(screen.getByRole('button'));
+  expect(opened).toEqual(['1', '1:SAVE']);
+});
+
+test('a waiting change is dropped if the component unmounts', () => {
+  window.EBWidgets = { createWidget };
+  const { rerender, unmount } = render(<Checkout eventId="1" />);
+  fireEvent.click(screen.getByRole('button'));
+  rerender(<Checkout eventId="1" promoCode="SAVE" />);
+
+  unmount();
+  closeModal('1');
+
+  expect(createWidget).toHaveBeenCalledTimes(1);
+});
+
+test('embedded checkout is replaced when the event or promo code changes', () => {
+  window.EBWidgets = { createWidget };
+  const { container, rerender } = render(<Checkout eventId="1" modal={false} />);
+
+  rerender(<Checkout eventId="2" modal={false} />);
+  expect(iframesIn(container)).toEqual(['2']);
+
+  rerender(<Checkout eventId="2" modal={false} promoCode="SAVE" />);
+  expect(iframesIn(container)).toEqual(['2:SAVE']);
+  expect(container.querySelectorAll('a')).toHaveLength(1);
+});
+
+test('the latest onOrderComplete is called without recreating the widget', () => {
+  window.EBWidgets = { createWidget };
+  const first = vi.fn();
+  const second = vi.fn();
+  const { rerender } = render(<Checkout eventId="1" onOrderComplete={first} />);
+
+  rerender(<Checkout eventId="1" onOrderComplete={second} />);
+  widgets['1'].config.onOrderComplete({ orderId: '123' });
+
+  expect(first).not.toHaveBeenCalled();
+  expect(second).toHaveBeenCalledWith({ orderId: '123' });
+  expect(createWidget).toHaveBeenCalledTimes(1);
+});
+
+test('embedded checkout updates correctly in strict mode', () => {
+  window.EBWidgets = { createWidget };
+  const { container, rerender } = render(
+    <React.StrictMode><Checkout eventId="1" modal={false} /></React.StrictMode>,
+  );
+
+  rerender(<React.StrictMode><Checkout eventId="2" modal={false} /></React.StrictMode>);
+
+  expect(iframesIn(container)).toEqual(['2']);
 });

@@ -11,6 +11,31 @@ const createWidgetId = () => {
   return `EB_${Date.now()}_${widgetCount}`;
 };
 
+// Creating a widget resets what Eventbrite has stored for that event, including the page styles
+// it restores when the modal closes. So while an event's modal is open, new widgets for it wait.
+const waitingForClose = new Set();
+
+const createWhenClosed = config => {
+  const create = () => {
+    if (document.getElementById(`eventbrite-widget-modal-${config.eventId}`)) {
+      waitingForClose.add(create);
+    } else {
+      window.EBWidgets.createWidget(config);
+    }
+  };
+
+  create();
+
+  return () => waitingForClose.delete(create);
+};
+
+const onWidgetModalClose = () => {
+  const waiting = [...waitingForClose];
+
+  waitingForClose.clear();
+  waiting.forEach(create => create());
+};
+
 const useEventbrite = ({
   eventId,
   modal,
@@ -19,8 +44,10 @@ const useEventbrite = ({
   iFrameAutoAdapt,
   promoCode,
 }) => {
-  // Eventbrite keeps matching on the ID it was first given, so it can't change between renders.
-  const [id] = React.useState(createWidgetId);
+  // Eventbrite can't update or remove a widget, and keeps matching clicks on the ID it was given.
+  // So the ID has to stay the same between renders, and a different checkout needs a new one.
+  const id = React.useMemo(createWidgetId, [eventId, Boolean(modal), promoCode || '']);
+  const onOrderCompleteRef = React.useRef(onOrderComplete);
   const [isLoaded, setLoaded] = React.useState(false);
   const onLoad = React.useCallback(() => setLoaded(true), [setLoaded]);
   const onErr = React.useCallback(e => {
@@ -65,6 +92,10 @@ const useEventbrite = ({
   ]);
 
   React.useEffect(() => {
+    onOrderCompleteRef.current = onOrderComplete;
+  }, [onOrderComplete]);
+
+  React.useEffect(() => {
     if (!isLoaded) {
       return;
     }
@@ -72,12 +103,13 @@ const useEventbrite = ({
     const config = {
       widgetType: 'checkout',
       eventId,
-      onOrderComplete,
+      onOrderComplete: order => onOrderCompleteRef.current?.(order),
       modal,
     };
 
     if (modal) {
       config.modalTriggerElementId = id;
+      config.onWidgetModalClose = onWidgetModalClose;
     } else {
       config.iframeContainerId = id;
       config.iframeContainerHeight = iFrameHeight || 425;
@@ -88,8 +120,30 @@ const useEventbrite = ({
       config.promoCode = promoCode;
     }
 
+    if (modal) {
+      return createWhenClosed(config);
+    }
+
+    const container = document.getElementById(id);
+    const lastChild = container?.lastElementChild;
+
     window.EBWidgets.createWidget(config);
-  }, [isLoaded]);
+
+    const iframe = container?.lastElementChild;
+
+    return () => {
+      if (iframe && iframe !== lastChild) {
+        iframe.remove();
+      }
+
+      // Eventbrite can also add a link to the event right after the container.
+      const link = container?.nextElementSibling;
+
+      if (link?.getAttribute('data-automation') === `checkout-widget-link-${eventId}`) {
+        link.remove();
+      }
+    };
+  }, [isLoaded, id]);
 
   return isLoaded ? { id } : null;
 };

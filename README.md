@@ -84,5 +84,10 @@ const App = () => {
 ### Auto Apply Promo Code
 You can pass `promoCode` to the `useEventbrite` hook to automatically apply a promo code during checkout.
 
+### Changing Options
+- `eventId`, `promoCode` and `modal` can change at any time, and the checkout updates to match. An embedded checkout reloads when they change, so avoid changing them while someone is checking out. An open modal isn't interrupted; the change applies once it closes.
+- `onOrderComplete` can change at any time without reloading the checkout.
+- `iFrameHeight` and `iFrameAutoAdapt` are only read when the checkout is created.
+
 ## Support
 If you have any questions or need help, feel free to reach out to [Wizard Labs](https://www.wizardlabs.com/).
