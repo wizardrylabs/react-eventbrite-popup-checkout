@@ -40,5 +40,6 @@ jobs:
         env:
           YARN_ENABLE_IMMUTABLE_INSTALLS: false
       - name: Check React version
-        run: node -e "const v = require('react').version; console.log(v); process.exit(v.startsWith('${{ matrix.react }}.') ? 0 : 1)"
+        run: |
+          node -p "require('react').version" | tee /dev/stderr | grep -q '^${{ matrix.react }}\.'
       - run: yarn test
