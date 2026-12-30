@@ -15,4 +15,4 @@ Versions of your project are currently being supported with security updates:
 
 ## Reporting a Vulnerability
 
-To report a vulnerability, please open an [issue on GitHub](https://github.com/wizardrylabs/react-eventbrite-popup-checkout/issues/new/choose).
+Please don't report vulnerabilities in public issues. Instead, [report them privately on GitHub](https://github.com/wizardrylabs/react-eventbrite-popup-checkout/security/advisories/new).
